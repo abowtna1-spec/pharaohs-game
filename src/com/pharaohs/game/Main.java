@@ -317,4 +317,3 @@ public class Main extends Activity {
         }
     }
 }
-", "message": "fix: thread lifecycle + icon + non-black surface", "path": "src/com/pharaohs/game/Main.java", "repo": "abowtna1-spec/pharaohs-game"}
