@@ -35,17 +35,17 @@ public class Main extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        gameView.resume();
+        if (gameView != null) gameView.resume();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        gameView.pause();
+        if (gameView != null) gameView.pause();
     }
 
     public static class GameView extends SurfaceView implements SurfaceHolder.Callback {
-        private final GameThread thread;
+        private GameThread thread;
         private final Paint paint = new Paint();
         private final Random random = new Random();
         private final ArrayList<Rect> obstacles = new ArrayList<>();
@@ -59,12 +59,13 @@ public class Main extends Activity {
         private float obstacleSpeed = 12f;
         private float spawnInterval = 900f;
         private float collectibleInterval = 2000f;
+        private volatile boolean running = false;
 
         public GameView(Context context) {
             super(context);
             getHolder().addCallback(this);
-            thread = new GameThread(getHolder(), this);
             setFocusable(true);
+            setBackgroundColor(Color.parseColor("#FFE4B5"));
         }
 
         @Override
@@ -75,48 +76,51 @@ public class Main extends Activity {
                 screenW = 720;
                 screenH = 1280;
             }
-            playerSize = Math.min(screenW, screenH) / 10;
+            playerSize = Math.max(40, Math.min(screenW, screenH) / 10);
             playerX = screenW / 2 - playerSize / 2;
             playerY = screenH - playerSize - 40;
             player.set(playerX, playerY, playerX + playerSize, playerY + playerSize);
-            thread.setRunning(true);
-            thread.start();
+            lastObstacleTime = System.currentTimeMillis();
+            lastCollectibleTime = System.currentTimeMillis();
+            startThread();
         }
 
         @Override
         public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-            screenW = width;
-            screenH = height;
+            if (width > 0 && height > 0) {
+                screenW = width;
+                screenH = height;
+            }
         }
 
         @Override
         public void surfaceDestroyed(SurfaceHolder holder) {
-            boolean retry = true;
-            while (retry) {
-                try {
-                    thread.setRunning(false);
-                    thread.join();
-                    retry = false;
-                } catch (InterruptedException e) {
-                }
-            }
+            stopThread();
         }
 
-        public void resume() {
+        private synchronized void startThread() {
+            if (thread != null && thread.isAlive()) return;
+            running = true;
+            thread = new GameThread(getHolder(), this);
             thread.setRunning(true);
             thread.start();
         }
 
-        public void pause() {
-            boolean retry = true;
-            while (retry) {
-                try {
-                    thread.setRunning(false);
-                    thread.join();
-                    retry = false;
-                } catch (InterruptedException e) {
-                }
+        private synchronized void stopThread() {
+            running = false;
+            if (thread != null) {
+                thread.setRunning(false);
+                try { thread.join(1000); } catch (InterruptedException ignored) {}
+                thread = null;
             }
+        }
+
+        public void resume() {
+            if (getHolder().getSurface().isValid()) startThread();
+        }
+
+        public void pause() {
+            stopThread();
         }
 
         @Override
@@ -268,7 +272,7 @@ public class Main extends Activity {
         private static class GameThread extends Thread {
             private final SurfaceHolder surfaceHolder;
             private final GameView gameView;
-            private boolean running = false;
+            private volatile boolean running = false;
 
             public GameThread(SurfaceHolder surfaceHolder, GameView gameView) {
                 this.surfaceHolder = surfaceHolder;
@@ -313,3 +317,4 @@ public class Main extends Activity {
         }
     }
 }
+", "message": "fix: thread lifecycle + icon + non-black surface", "path": "src/com/pharaohs/game/Main.java", "repo": "abowtna1-spec/pharaohs-game"}
