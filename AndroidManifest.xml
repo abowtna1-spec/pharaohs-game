@@ -3,6 +3,8 @@
     package="com.pharaohs.game">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application android:label="الفراعنة"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:hardwareAccelerated="true"
         android:allowBackup="false">
